@@ -252,13 +252,15 @@ class FastDateParser_TimeZoneStrategyTest extends AbstractLangTest {
      */
     @Test
     void testLang1432ReplacesOffsets() throws ParseException {
-        final TimeZone timeZone = TimeZone.getTimeZone("America/New_York");
         final Date expected = Date.from(Instant.parse("2026-07-15T12:00:00Z"));
-        for (final String pattern : new String[] { "yyyy-MM-dd HH:mm:ss z Z", "yyyy-MM-dd HH:mm:ss z XXX", "yyyy-MM-dd HH:mm:ss z ZZ", "Z z yyyy-MM-dd HH:mm:ss",
-                "z XXX YYYY-'W'ww-u HH:mm:ss" }) {
-            final FastDateFormat format = FastDateFormat.getInstance(pattern, timeZone, Locale.US);
-            final String source = format.format(expected);
-            assertEquals(expected, format.parse(source), source);
+        final TimeZone timeZone = TimeZone.getTimeZone("America/New_York");
+        for (final TimeZone zone : new TimeZone[] { timeZone, TimeZone.getTimeZone("Asia/Kolkata") }) {
+            for (final String pattern : new String[] { "yyyy-MM-dd HH:mm:ss z Z", "yyyy-MM-dd HH:mm:ss z XXX", "yyyy-MM-dd HH:mm:ss z ZZ",
+                    "Z z yyyy-MM-dd HH:mm:ss", "z XXX YYYY-'W'ww-u HH:mm:ss" }) {
+                final FastDateFormat format = FastDateFormat.getInstance(pattern, zone, Locale.US);
+                final String source = format.format(expected);
+                assertEquals(expected, format.parse(source), source);
+            }
         }
         final FastDateParser parser = new FastDateParser("yyyy-MM-dd HH:mm:ss z", timeZone, Locale.US);
         final Calendar calendar = Calendar.getInstance(timeZone, Locale.US);
