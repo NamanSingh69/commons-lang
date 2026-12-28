@@ -666,7 +666,7 @@ public class FastDateParser implements DateParser, Serializable {
             final TimeZone tz = FastTimeZone.getGmtTimeZone(timeZone);
             if (tz != null) {
                 calendar.setTimeZone(tz);
-            } else {
+            } else if (!setOwnTimeZone(parser, calendar, timeZone)) {
                 TzInfo tzInfo = tzNames.get(timeZone);
                 if (tzInfo == null) {
                     // match missing the optional trailing period
@@ -682,6 +682,39 @@ public class FastDateParser implements DateParser, Serializable {
                 calendar.set(Calendar.DST_OFFSET, tzInfo.dstOffset);
                 calendar.set(Calendar.ZONE_OFFSET, tzInfo.zone.getRawOffset());
             }
+        }
+
+        /**
+         * Sets the offsets of the parser's own time zone in the given Calendar if the parsed name is one of its names.
+         *
+         * <p>
+         * Several time zones can share a name: "IST" is used in India, Ireland, and Israel, and "CST" in China, Cuba, and North America. Like in
+         * {@link java.text.SimpleDateFormat}, the parser's own time zone comes first, so that a parser can read what the matching printer writes.
+         * </p>
+         *
+         * @param parser   The parser.
+         * @param calendar The Calendar to set.
+         * @param name     The parsed time zone name.
+         * @return Whether the name is a name of the parser's time zone.
+         */
+        private boolean setOwnTimeZone(final FastDateParser parser, final Calendar calendar, final String name) {
+            final TimeZone ownTimeZone = parser.timeZone;
+            for (final int style : new int[] { TimeZone.SHORT, TimeZone.LONG }) {
+                final boolean standard = name.equalsIgnoreCase(FastDatePrinter.getTimeZoneDisplay(ownTimeZone, false, style, locale));
+                final boolean daylight = name.equalsIgnoreCase(FastDatePrinter.getTimeZoneDisplay(ownTimeZone, true, style, locale));
+                if (standard || daylight) {
+                    final int dstOffset = daylight ? ownTimeZone.getDSTSavings() : 0;
+                    if (daylight && (standard || dstOffset == 0)) {
+                        // The name does not tell the offset: it is the same all year, or the time zone no longer observes daylight time. Let the date decide.
+                        calendar.setTimeZone(parser.getTimeZone());
+                    } else {
+                        calendar.set(Calendar.DST_OFFSET, dstOffset);
+                        calendar.set(Calendar.ZONE_OFFSET, ownTimeZone.getRawOffset());
+                    }
+                    return true;
+                }
+            }
+            return false;
         }
 
         /**
