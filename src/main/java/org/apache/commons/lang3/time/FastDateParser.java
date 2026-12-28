@@ -255,7 +255,7 @@ public class FastDateParser implements DateParser, Serializable {
          */
         @Override
         void setCalendar(final FastDateParser parser, final Calendar calendar, final String value) {
-            calendar.setTimeZone(FastTimeZone.getGmtTimeZone(value));
+            resetTimeZone(calendar, FastTimeZone.getGmtTimeZone(value));
         }
     }
 
@@ -665,7 +665,7 @@ public class FastDateParser implements DateParser, Serializable {
         void setCalendar(final FastDateParser parser, final Calendar calendar, final String timeZone) {
             final TimeZone tz = FastTimeZone.getGmtTimeZone(timeZone);
             if (tz != null) {
-                calendar.setTimeZone(tz);
+                resetTimeZone(calendar, tz);
             } else if (!setOwnTimeZone(parser, calendar, timeZone)) {
                 TzInfo tzInfo = tzNames.get(timeZone);
                 if (tzInfo == null) {
@@ -704,7 +704,7 @@ public class FastDateParser implements DateParser, Serializable {
                 final boolean daylight = name.equalsIgnoreCase(FastDatePrinter.getTimeZoneDisplay(ownTimeZone, true, style, locale));
                 if (standard || daylight) {
                     // The time zone knows its offset at the parsed date, which can differ from today's.
-                    calendar.setTimeZone(parser.getTimeZone());
+                    resetTimeZone(calendar, parser.getTimeZone());
                     final int dstOffset = daylight ? ownTimeZone.getDSTSavings() : 0;
                     // Let the date decide if the name does not: standard and daylight time share it, or the time zone no longer observes daylight time.
                     if (standard != daylight && (standard || dstOffset != 0)) {
@@ -958,6 +958,19 @@ public class FastDateParser implements DateParser, Serializable {
      */
     private static boolean isValidDayOfWeek(final int dayOfWeek) {
         return dayOfWeek >= Calendar.SUNDAY && dayOfWeek <= Calendar.SATURDAY;
+    }
+
+    /**
+     * Sets the time zone of a Calendar and clears its offset fields, which would otherwise win over the time zone.
+     *
+     * @param calendar The Calendar to set.
+     * @param timeZone The time zone.
+     */
+    private static void resetTimeZone(final Calendar calendar, final TimeZone timeZone) {
+        final Calendar target = calendar instanceof WeekDateRecorder ? ((WeekDateRecorder) calendar).target : calendar;
+        target.clear(Calendar.ZONE_OFFSET);
+        target.clear(Calendar.DST_OFFSET);
+        target.setTimeZone(timeZone);
     }
 
     private static StringBuilder simpleQuote(final StringBuilder sb, final String value) {

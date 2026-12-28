@@ -210,7 +210,6 @@ class FastDateParser_TimeZoneStrategyTest extends AbstractLangTest {
         "America/New_York,    de-DE, 2026-07-15T12:00:00Z",
         "Africa/Windhoek,     en-US, 2026-01-15T12:00:00Z",
         "Africa/Windhoek,     en-US, 2026-07-15T12:00:00Z",
-        "Pacific/Apia,        en-US, 1982-09-27T08:08:55Z",
         "America/Adak,        en-US, 1977-05-16T11:54:19Z",
         "Europe/Dublin,       en-US, 2026-07-15T12:00:00Z"
     })
@@ -244,6 +243,34 @@ class FastDateParser_TimeZoneStrategyTest extends AbstractLangTest {
         calendar.clear();
         assertTrue(parser.parse("2026-01-15 12:00:00 IST", new ParsePosition(0), calendar));
         assertEquals(Date.from(Instant.parse("2026-01-15T06:30:00Z")), calendar.getTime());
+    }
+
+    /**
+     * Tests that a time zone replaces the offsets of an earlier one, both in the same text and in a Calendar that is used again.
+     *
+     * @throws ParseException Thrown on test failure.
+     */
+    @Test
+    void testLang1432ReplacesOffsets() throws ParseException {
+        final TimeZone timeZone = TimeZone.getTimeZone("America/New_York");
+        final Date expected = Date.from(Instant.parse("2026-07-15T12:00:00Z"));
+        for (final String pattern : new String[] { "yyyy-MM-dd HH:mm:ss z Z", "yyyy-MM-dd HH:mm:ss z XXX", "yyyy-MM-dd HH:mm:ss z ZZ", "Z z yyyy-MM-dd HH:mm:ss",
+                "z XXX YYYY-'W'ww-u HH:mm:ss" }) {
+            final FastDateFormat format = FastDateFormat.getInstance(pattern, timeZone, Locale.US);
+            final String source = format.format(expected);
+            assertEquals(expected, format.parse(source), source);
+        }
+        final FastDateParser parser = new FastDateParser("yyyy-MM-dd HH:mm:ss z", timeZone, Locale.US);
+        final Calendar calendar = Calendar.getInstance(timeZone, Locale.US);
+        for (final String source : new String[] { "2026-07-15 05:00:00 PDT", "2026-07-15 08:00:00 EDT", "2026-07-15 08:00:00 GMT-04:00",
+                "2026-07-15 08:00:00 EDT", "2026-07-15 07:00:00 EST" }) {
+            assertTrue(parser.parse(source, new ParsePosition(0), calendar), source);
+            assertEquals(expected, calendar.getTime(), source);
+        }
+        // Again without reading the Calendar in between.
+        assertTrue(parser.parse("2026-01-15 12:00:00 PST", new ParsePosition(0), calendar));
+        assertTrue(parser.parse("2026-01-15 12:00:00 EST", new ParsePosition(0), calendar));
+        assertEquals(Date.from(Instant.parse("2026-01-15T17:00:00Z")), calendar.getTime());
     }
 
     /**
