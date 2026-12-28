@@ -704,7 +704,7 @@ public class FastDateParser implements DateParser, Serializable {
                 final boolean daylight = name.equalsIgnoreCase(FastDatePrinter.getTimeZoneDisplay(ownTimeZone, true, style, locale));
                 if (standard || daylight) {
                     final int dstOffset = daylight ? ownTimeZone.getDSTSavings() : 0;
-                    if (daylight && standard == (dstOffset != 0)) {
+                    if (daylight && (standard || dstOffset == 0)) {
                         // The name does not tell the offset: it is the same for standard and daylight time, or it is the daylight name of a time zone that no
                         // longer observes daylight time. Let the date decide.
                         calendar.setTimeZone(parser.getTimeZone());

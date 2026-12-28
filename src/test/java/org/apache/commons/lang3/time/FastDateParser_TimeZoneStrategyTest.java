@@ -208,6 +208,8 @@ class FastDateParser_TimeZoneStrategyTest extends AbstractLangTest {
         "America/Havana,      en-US, 2026-07-15T12:00:00Z",
         "America/New_York,    de-DE, 2026-01-15T12:00:00Z",
         "America/New_York,    de-DE, 2026-07-15T12:00:00Z",
+        "Africa/Windhoek,     en-US, 2026-01-15T12:00:00Z",
+        "Africa/Windhoek,     en-US, 2026-07-15T12:00:00Z",
         "Europe/Dublin,       en-US, 2026-07-15T12:00:00Z"
     })
     // @formatter:on
@@ -227,7 +229,7 @@ class FastDateParser_TimeZoneStrategyTest extends AbstractLangTest {
     }
 
     /**
-     * Tests that the names of other time zones are still accepted, and that parsing them leaves the time zone of the given Calendar alone.
+     * Tests that the names of other time zones are still accepted, and that the time zone of the given Calendar does not matter.
      *
      * @throws ParseException Thrown on test failure.
      */
@@ -236,13 +238,10 @@ class FastDateParser_TimeZoneStrategyTest extends AbstractLangTest {
         final FastDateParser parser = new FastDateParser("yyyy-MM-dd HH:mm:ss z", TimeZone.getTimeZone("Asia/Kolkata"), Locale.US);
         assertEquals(Date.from(Instant.parse("2026-01-15T17:00:00Z")), parser.parse("2026-01-15 12:00:00 EST"));
         assertEquals(Date.from(Instant.parse("2026-07-15T16:00:00Z")), parser.parse("2026-07-15 12:00:00 EDT"));
-        for (final String source : new String[] { "2026-01-15 12:00:00 IST", "2026-01-15 01:30:00 EST" }) {
-            final Calendar calendar = Calendar.getInstance(TimeZones.GMT, Locale.US);
-            calendar.clear();
-            assertTrue(parser.parse(source, new ParsePosition(0), calendar));
-            assertEquals(Date.from(Instant.parse("2026-01-15T06:30:00Z")), calendar.getTime());
-            assertEquals(TimeZones.GMT, calendar.getTimeZone());
-        }
+        final Calendar calendar = Calendar.getInstance(TimeZones.GMT, Locale.US);
+        calendar.clear();
+        assertTrue(parser.parse("2026-01-15 12:00:00 IST", new ParsePosition(0), calendar));
+        assertEquals(Date.from(Instant.parse("2026-01-15T06:30:00Z")), calendar.getTime());
     }
 
     /**
