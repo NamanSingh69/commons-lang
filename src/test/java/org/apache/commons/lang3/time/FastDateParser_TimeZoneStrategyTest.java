@@ -262,6 +262,7 @@ class FastDateParser_TimeZoneStrategyTest extends AbstractLangTest {
         }
         final FastDateParser parser = new FastDateParser("yyyy-MM-dd HH:mm:ss z", timeZone, Locale.US);
         final Calendar calendar = Calendar.getInstance(timeZone, Locale.US);
+        calendar.clear();
         for (final String source : new String[] { "2026-07-15 05:00:00 PDT", "2026-07-15 08:00:00 EDT", "2026-07-15 08:00:00 GMT-04:00",
                 "2026-07-15 08:00:00 EDT", "2026-07-15 07:00:00 EST" }) {
             assertTrue(parser.parse(source, new ParsePosition(0), calendar), source);
