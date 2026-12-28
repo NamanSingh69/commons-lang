@@ -685,7 +685,7 @@ public class FastDateParser implements DateParser, Serializable {
         }
 
         /**
-         * Sets the offsets of the parser's own time zone in the given Calendar if the parsed name is one of its names.
+         * Sets the parser's own time zone in the given Calendar if the parsed name is one of its names.
          *
          * <p>
          * Several time zones can share a name: "IST" is used in India, Ireland, and Israel, and "CST" in China, Cuba, and North America. Like in
@@ -703,14 +703,12 @@ public class FastDateParser implements DateParser, Serializable {
                 final boolean standard = name.equalsIgnoreCase(FastDatePrinter.getTimeZoneDisplay(ownTimeZone, false, style, locale));
                 final boolean daylight = name.equalsIgnoreCase(FastDatePrinter.getTimeZoneDisplay(ownTimeZone, true, style, locale));
                 if (standard || daylight) {
+                    // The time zone knows its offset at the parsed date, which can differ from today's.
+                    calendar.setTimeZone(parser.getTimeZone());
                     final int dstOffset = daylight ? ownTimeZone.getDSTSavings() : 0;
-                    if (daylight && (standard || dstOffset == 0)) {
-                        // The name does not tell the offset: it is the same for standard and daylight time, or it is the daylight name of a time zone that no
-                        // longer observes daylight time. Let the date decide.
-                        calendar.setTimeZone(parser.getTimeZone());
-                    } else {
+                    // Let the date decide if the name does not: standard and daylight time share it, or the time zone no longer observes daylight time.
+                    if (standard != daylight && (standard || dstOffset != 0)) {
                         calendar.set(Calendar.DST_OFFSET, dstOffset);
-                        calendar.set(Calendar.ZONE_OFFSET, ownTimeZone.getRawOffset());
                     }
                     return true;
                 }

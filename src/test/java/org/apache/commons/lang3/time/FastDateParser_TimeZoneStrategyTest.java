@@ -210,6 +210,8 @@ class FastDateParser_TimeZoneStrategyTest extends AbstractLangTest {
         "America/New_York,    de-DE, 2026-07-15T12:00:00Z",
         "Africa/Windhoek,     en-US, 2026-01-15T12:00:00Z",
         "Africa/Windhoek,     en-US, 2026-07-15T12:00:00Z",
+        "Pacific/Apia,        en-US, 1982-09-27T08:08:55Z",
+        "America/Adak,        en-US, 1977-05-16T11:54:19Z",
         "Europe/Dublin,       en-US, 2026-07-15T12:00:00Z"
     })
     // @formatter:on
