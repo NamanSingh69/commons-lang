@@ -18,7 +18,7 @@ name: Java CI
 on:
   push:
     branches:
-      - 'master'
+      - 'ci/**'
   pull_request: {}
 
 permissions:
@@ -30,6 +30,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     continue-on-error: ${{ matrix.experimental }}
     strategy:
+      fail-fast: false
       max-parallel: 20
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
@@ -57,3 +58,16 @@ jobs:
         java-version: ${{ matrix.java }}
     - name: Build with Maven
       run: mvn --errors --show-version --batch-mode --no-transfer-progress -Ddoclint=all
+
+  proof:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 21}
+      - run: mvn -B -ntp -q test -Dtest='FastDate*' -Dsurefire.failIfNoSpecifiedTests=false
+      - run: |
+          git checkout cc54b23499eddd343d862b31c7c5ff3928d818b0 -- src/main
+          if mvn -B -ntp test -Dtest='FastDateParser_TimeZoneStrategyTest' > old.txt 2>&1; then echo "OLD CODE PASSED"; exit 1; fi
+          grep -E "Tests run|ERROR.*testLang" old.txt | head -20
