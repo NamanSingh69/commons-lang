@@ -691,24 +691,26 @@ public class FastDateParser implements DateParser, Serializable {
          * Several time zones can share a name: "IST" is used in India, Ireland, and Israel, and "CST" in China, Cuba, and North America. Like in
          * {@link java.text.SimpleDateFormat}, the parser's own time zone comes first, so that a parser can read what the matching printer writes.
          * </p>
+         * <p>
+         * A time zone that does not observe daylight time does not claim its daylight name: for a parser in America/Phoenix, "MDT" is the time in Denver.
+         * </p>
          *
          * @param parser   The parser.
          * @param calendar The Calendar to set.
          * @param name     The parsed time zone name.
-         * @return Whether the name is a name of the parser's time zone.
+         * @return Whether the time zone was set.
          */
         private boolean setOwnTimeZone(final FastDateParser parser, final Calendar calendar, final String name) {
             final TimeZone ownTimeZone = parser.timeZone;
             for (final int style : new int[] { TimeZone.SHORT, TimeZone.LONG }) {
                 final boolean standard = name.equalsIgnoreCase(FastDatePrinter.getTimeZoneDisplay(ownTimeZone, false, style, locale));
                 final boolean daylight = name.equalsIgnoreCase(FastDatePrinter.getTimeZoneDisplay(ownTimeZone, true, style, locale));
-                if (standard || daylight) {
+                if (standard || daylight && ownTimeZone.getDSTSavings() != 0) {
                     // The time zone knows its offset at the parsed date, which can differ from today's.
                     resetTimeZone(calendar, parser.getTimeZone());
-                    final int dstOffset = daylight ? ownTimeZone.getDSTSavings() : 0;
-                    // Let the date decide if the name does not: standard and daylight time share it, or the time zone no longer observes daylight time.
-                    if (standard != daylight && (standard || dstOffset != 0)) {
-                        calendar.set(Calendar.DST_OFFSET, dstOffset);
+                    // Let the date decide if standard and daylight time share the name.
+                    if (standard != daylight) {
+                        calendar.set(Calendar.DST_OFFSET, daylight ? ownTimeZone.getDSTSavings() : 0);
                     }
                     return true;
                 }
